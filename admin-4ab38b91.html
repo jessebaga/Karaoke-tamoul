@@ -80,6 +80,9 @@ label{display:block;font-weight:500;font-size:14px;color:var(--soft);margin:16px
 .controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:18px}
 .round{width:60px;height:60px;border-radius:50%;padding:0}
 .round svg.i{width:24px;height:24px}
+.seek{display:flex;align-items:center;gap:12px;max-width:760px;margin:18px auto 0}
+.seek time{flex:none;width:3.2em;color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums;text-align:center}
+.seek input{flex:1;padding:0;border:0;background:none;accent-color:var(--acc);height:28px;cursor:pointer}
 .sync{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px;margin-top:20px}
 @media(max-width:800px){.sync{grid-template-columns:1fr}}
 .tap{width:100%;min-height:110px;font-size:22px;border-radius:16px;margin-top:6px}
@@ -234,9 +237,12 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding-top:18px}
       <div class="p-next" id="pn"></div>
       <div class="bar"><i id="bar"></i></div>
     </div>
+    <div class="seek"><time id="t-cur">0:00</time><input type="range" id="seek" min="0" max="100" step="0.1" value="0" aria-label="Position dans la chanson"><time id="t-dur">0:00</time></div>
     <div class="controls">
       <button class="ghost round" id="b-restart" aria-label="Depuis le début" title="Depuis le début"><svg class="i" viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg></button>
+      <button class="ghost round" id="b-back" aria-label="Reculer de 10 secondes" title="Reculer de 10 s">−10</button>
       <button class="round" id="b-play" aria-label="Lecture"><svg class="i" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+      <button class="ghost round" id="b-fwd" aria-label="Avancer de 10 secondes" title="Avancer de 10 s">+10</button>
       <button class="ghost round" id="b-full" aria-label="Plein écran" title="Plein écran"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg></button>
     </div>
     <p class="hint adm" id="nosync" style="text-align:center" hidden>Cette chanson n'est pas encore synchronisée. Cliquez sur « Synchroniser » pour régler le défilement.</p>
@@ -496,6 +502,16 @@ document.addEventListener('keydown',e=>{
 });
 function toggle(){if(!M.ready())return toast('Choisissez une vidéo ou un fichier');M.playing()?M.pause():M.play()}
 $('b-play').addEventListener('click',toggle);
+const dur=()=>{try{return useFile?(vid.duration||0):(ytReady?yt.getDuration():0)}catch(e){return 0}};
+const mmss=t=>{t=Math.max(0,t||0);return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')};
+let seeking=false;
+$('seek').addEventListener('input',()=>{seeking=true;$('t-cur').textContent=mmss($('seek').value/100*dur())});
+$('seek').addEventListener('change',()=>{if(M.ready())M.seek($('seek').value/100*dur());seeking=false});
+const jump=d=>{if(!M.ready())return toast('Lancez d’abord la musique');M.seek(M.time()+d)};
+$('b-back').addEventListener('click',()=>jump(-10));
+$('b-fwd').addEventListener('click',()=>jump(10));
+document.addEventListener('keydown',e=>{if($('v-stage').hidden||mode!=='sing'||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(e.key==='ArrowLeft'){e.preventDefault();jump(-5)}else if(e.key==='ArrowRight'){e.preventDefault();jump(5)}});
 $('b-restart').addEventListener('click',()=>{M.seek(0);M.play()});
 $('b-full').addEventListener('click',()=>{const st=$('stage');(document.fullscreenElement?document.exitFullscreen():st.requestFullscreen?.())?.catch?.(()=>toast('Plein écran indisponible ici'))});
 
@@ -504,6 +520,7 @@ const ICL='<svg class="i" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',I
 function frame(){
   requestAnimationFrame(frame);
   if(!cur||$('v-stage').hidden)return;
+  {const d=dur(),t=M.time();if(!seeking){$('seek').value=d?t/d*100:0;$('t-cur').textContent=mmss(t)}$('t-dur').textContent=mmss(d)}
   const pl=M.playing();if(pl!==lastPl){lastPl=pl;$('b-play').innerHTML=pl?ICP:ICL;$('b-play').setAttribute('aria-label',pl?'Pause':'Lecture')}
   try{const d=useFile?vid.duration:(ytReady?yt.getDuration():0);$('bar').style.width=d?Math.min(100,M.time()/d*100)+'%':'0'}catch(e){}
   if(mode!=='sing')return;
