@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="fr" data-admin="1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karaoké tamoul – admin</title>
+<meta name="claude:search" content="Application de karaoké pour chansons tamoules avec paroles écrites en lettres latines à la française. On ajoute une chanson, on colle les paroles en écriture tamoule, l'appli les convertit, puis on synchronise les paragraphes en tapant au rythme. Chaque paragraphe s’affiche en grand et en entier, catalogue classé par thème, acteur et film.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sobre et premium, comme une appli musicale haut de gamme
+   IDEA: une salle de karaoké le soir : fond noir chaud, lumière de scène, écran de paroles
+   PICTURE: l'écran des paroles, large, texte blanc net sur halo rouge kumkum
+   COLOUR and TYPE: noir chaud, blanc ivoire, accent kumkum #e8345a, touche d'or #d4a85a ; Lexend partout
+   LAYOUT: barre fine, en-tête du catalogue, grille de pochettes ; scène plein cadre */
+:root{color-scheme:dark;--bg:#0e0a18;--s1:#191226;--s2:#251a38;--line:#33284a;--ink:#fbf7ff;--soft:#b3a8c6;--acc:#ff3d7f;--acc2:#ff6b9a;--gold:#ffc94d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Poppins",system-ui,sans-serif;font-weight:400;overflow-x:clip;-webkit-font-smoothing:antialiased}
+b,strong{font-weight:600}
+h1,h2,h3{font-family:"Poppins",sans-serif;font-weight:600;line-height:1.1;text-wrap:balance;margin:0;letter-spacing:-.01em}
+h2{font-size:clamp(28px,3.6vw,40px)}h3{font-size:18px}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding:12px max(4vw,16px);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+header h1{font-size:20px;margin-inline-end:auto;display:flex;align-items:center;gap:10px;font-weight:600}
+header h1 i{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--acc),#8e1a3a);display:grid;place-items:center}
+header h1 span{color:var(--soft);font-weight:300}
+header button{background:transparent!important;color:var(--soft)!important;border:0!important;border-radius:8px!important}
+header button[aria-current=true]{color:var(--ink)!important;background:var(--s2)!important}
+.band{padding:clamp(22px,3.5vw,48px) max(4vw,16px);max-width:1240px;margin:0 auto}
+button,.btn{font:inherit;font-weight:500;font-size:15px;min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid transparent;background:var(--acc);color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .15s}
+button:hover{background:var(--acc2)}
+button.ghost,.btn.ghost{background:transparent;border-color:var(--line);color:var(--ink)}
+button.ghost:hover,.btn.ghost:hover{background:var(--s2)}
+button.small{min-height:38px;padding:4px 14px;font-size:14px}
+button[aria-current=true].seg{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-within{outline:2px solid var(--acc2);outline-offset:2px}
+svg.i{width:18px;height:18px;fill:currentColor;flex:none}
+input,select,textarea{font:inherit;font-weight:400;font-size:16px;width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:var(--s1);color:var(--ink)}
+input::placeholder,textarea::placeholder{color:#6f6675}
+textarea{min-height:260px;line-height:1.7;resize:vertical}
+.ta{font-family:"Noto Sans Tamil",sans-serif}
+label{display:block;font-weight:500;font-size:14px;color:var(--soft);margin:16px 0 6px}
+.hint{color:var(--soft);font-size:14px;margin:6px 0 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px}
+.panel{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,2.5vw,28px)}
+.hero{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
+.hero p{margin:8px 0 0;color:var(--soft);max-width:52ch}
+.count{color:var(--gold);font-weight:500;font-size:14px;letter-spacing:.02em}
+.filters{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px;margin:26px 0 22px}
+@media(max-width:700px){.filters{grid-template-columns:1fr 1fr}.filters input{grid-column:1/-1}}
+.songs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:22px}
+.song{display:flex;flex-direction:column;gap:4px;cursor:pointer;background:none;border:0;padding:0;color:inherit;text-align:left;font-weight:300;border-radius:14px}
+.song:hover{background:none}.song:hover .cover{transform:translateY(-3px);box-shadow:0 18px 40px -12px #000}
+.cover{aspect-ratio:1;border-radius:14px;position:relative;overflow:hidden;margin-bottom:10px;transition:transform .2s,box-shadow .2s;display:flex;align-items:end;padding:14px}
+.cover b{font-size:44px;font-weight:700;line-height:1;color:#fff;opacity:.92;letter-spacing:-.03em}
+.cover .pl{position:absolute;right:12px;bottom:12px;width:44px;height:44px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;opacity:0;transform:translateY(6px);transition:.2s}
+.song:hover .pl,.song:focus-visible .pl{opacity:1;transform:none}
+.song h3{font-size:16px;font-weight:500}.meta{color:var(--soft);font-size:14px}
+.tag{display:inline-block;color:var(--gold);font-size:12px;font-weight:500;letter-spacing:.02em}
+.warn{color:var(--acc2);font-size:12px}
+.empty{border:1px dashed var(--line);border-radius:16px;padding:40px;text-align:center;color:var(--soft);grid-column:1/-1}
+.media{max-width:640px;margin:0 auto 16px;aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden;position:relative;border:1px solid var(--line)}
+.media>*{position:absolute;inset:0;width:100%;height:100%;border:0}
+.media .msg{display:grid;place-items:center;color:var(--soft);padding:20px;text-align:center}
+.top{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.seggroup{display:flex;gap:4px;padding:4px;background:var(--s1);border:1px solid var(--line);border-radius:12px}
+.seggroup button{background:transparent;color:var(--soft);min-height:36px;border-radius:8px}
+.seggroup button:hover{background:var(--s2)}
+.seggroup button[aria-current=true]{background:var(--ink);color:var(--bg)}
+.stage{position:relative;background:radial-gradient(120% 90% at 70% 0%,#6a1f86 0%,#2a1146 50%,#0e0a18 100%);border:1px solid var(--line);color:#fff;border-radius:22px;padding:clamp(28px,5vw,64px) clamp(18px,4vw,56px) clamp(36px,5vw,64px);min-height:min(62vh,560px);display:flex;flex-direction:column;justify-content:center;text-align:center;gap:10px;overflow:hidden}
+.stage::before{content:"";position:absolute;inset:auto 10% 0;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.5}
+.stage:fullscreen{border-radius:0;border:0}
+.p-cur{font-weight:600;font-size:clamp(24px,3.8vw,44px);line-height:1.45;white-space:pre-line;letter-spacing:-.005em;text-shadow:0 2px 24px #0008}
+.p-cur.anim{animation:in .45s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+.p-next{font-size:clamp(15px,1.8vw,20px);line-height:1.5;color:#ffffff73;white-space:pre-line;margin-top:22px;padding-top:18px;position:relative}
+.p-next::before{content:"Ensuite";position:absolute;top:-4px;left:50%;transform:translateX(-50%);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);opacity:.8}
+.p-next:empty{display:none}
+.bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:#ffffff14}.bar i{display:block;height:100%;width:0;background:var(--acc)}
+.controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:18px}
+.round{width:60px;height:60px;border-radius:50%;padding:0}
+.round svg.i{width:24px;height:24px}
+.sync{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px;margin-top:20px}
+@media(max-width:800px){.sync{grid-template-columns:1fr}}
+.tap{width:100%;min-height:110px;font-size:22px;border-radius:16px;margin-top:6px}
+.lines{max-height:440px;overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--s1)}
+.lines div{display:flex;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);font-size:15px}
+.lines div.on{background:color-mix(in srgb,var(--acc) 18%,transparent);box-shadow:inset 3px 0 var(--acc);font-weight:500}
+.lines time{flex:none;width:4.4em;color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dlg{position:fixed;inset:0;background:#000a;backdrop-filter:blur(4px);display:none;place-items:center;padding:16px;z-index:9}
+.dlg.open{display:grid}.dlg>div{background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:26px;max-width:640px;width:100%}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-weight:500;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:10}
+.toast.on{opacity:1}
+[hidden]{display:none!important}
+.pub .adm{display:none!important}
+#v-list{max-width:none;padding:0 0 40px}
+.hero2{position:relative;overflow:hidden;min-height:clamp(320px,44vw,440px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:20px;padding:clamp(28px,4vw,56px) max(4vw,16px) 70px;background:radial-gradient(80% 120% at 80% 20%,#8b2fb0 0%,#4a1a7a 35%,#1c1030 70%,var(--bg) 100%)}
+.hero2::after{content:"";position:absolute;left:0;right:0;bottom:0;height:120px;background:linear-gradient(transparent,var(--bg))}
+.hero2 .txt{position:relative;z-index:1}
+.hero2 small{color:var(--gold);font-weight:600;font-size:14px}
+.hero2 h2{font-size:clamp(36px,5.2vw,58px);font-weight:700;margin:6px 0 12px}
+.hero2 p{color:#e6dcf3;max-width:46ch;margin:0 0 22px;font-size:16px}
+.hero2 .cta{background:#fff;color:#1c1030;padding:10px 26px;border-radius:12px;font-weight:600}
+.hero2 .cta:hover{background:#f1e9ff}
+.hero2 svg.art{position:relative;z-index:1;width:100%;height:auto;max-height:380px}
+@media(max-width:700px){.hero2{grid-template-columns:1fr}.hero2 svg.art{order:-1;max-height:220px}}
+.bar2{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:0 max(4vw,16px);margin-top:-46px;position:relative;z-index:2}
+.pills{display:flex;gap:4px;padding:5px;background:#ffffff14;backdrop-filter:blur(10px);border:1px solid #ffffff22;border-radius:999px;flex-wrap:wrap}
+.pills button{background:transparent;color:#e6dcf3;border-radius:999px;min-height:38px;padding:4px 18px;font-size:15px}
+.pills button:hover{background:#ffffff1a}
+.pills button[aria-current=true]{background:#fff;color:#1c1030}
+.search{max-width:320px;border-radius:999px;background:var(--s1)}
+.tiles{display:flex;gap:16px;overflow-x:auto;padding:26px max(4vw,16px) 6px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.tile{flex:none;width:84px;display:flex;flex-direction:column;align-items:center;gap:8px;background:none;padding:0;color:var(--ink);font-size:13px;font-weight:500;scroll-snap-align:start;text-align:center;line-height:1.25}
+.tile:hover{background:none}
+.tile i{width:76px;height:76px;border-radius:22px;display:grid;place-items:center;box-shadow:0 8px 20px -8px #000;transition:transform .15s}
+.tile:hover i{transform:scale(1.06)}
+.tile i svg{width:34px;height:34px;fill:#fff}
+.tile[aria-current=true] i{outline:3px solid #fff;outline-offset:3px}
+.rowsec{padding:22px 0 0}
+.rowhd{display:flex;align-items:end;gap:12px;padding:0 max(4vw,16px);margin-bottom:12px}
+.rowhd h3{font-size:20px;font-weight:600;margin-inline-end:auto}
+.rowhd .meta{font-size:13px}
+.rowhd button{width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;background:var(--s2);color:var(--ink)}
+.rowhd button:hover{background:var(--line)}
+.strip{display:flex;gap:18px;overflow-x:auto;padding:4px max(4vw,16px) 12px;scroll-snap-type:x mandatory;scroll-padding-inline:max(4vw,16px);scrollbar-width:none}
+.strip::-webkit-scrollbar,.tiles::-webkit-scrollbar{display:none}
+.card{flex:none;width:clamp(220px,24vw,290px);scroll-snap-align:start;background:none;padding:0;color:var(--ink);text-align:left;display:flex;flex-direction:column;gap:2px;font-weight:400;align-items:stretch}
+.card:hover{background:none}
+.art2{aspect-ratio:16/10;border-radius:18px;position:relative;overflow:hidden;margin-bottom:10px;transition:transform .2s,box-shadow .2s}
+.card:hover .art2,.card:focus-visible .art2{transform:translateY(-4px);box-shadow:0 18px 34px -14px #000}
+.art2 .big{position:absolute;left:-4%;top:-6%;font-size:clamp(64px,7vw,92px);font-weight:800;line-height:.9;color:#fff;opacity:.22;text-transform:uppercase;letter-spacing:-.04em;white-space:nowrap}
+.art2 svg{position:absolute;right:6%;bottom:0;height:86%;width:auto}
+.art2 .nm{position:absolute;left:14px;bottom:12px;right:40%;color:#fff;font-weight:700;font-size:18px;line-height:1.15;text-shadow:0 2px 10px #0006}
+.art2 .pl{position:absolute;right:12px;top:12px;width:40px;height:40px;border-radius:50%;background:#fff;color:#1c1030;display:grid;place-items:center;opacity:0;transition:.2s}
+.card:hover .pl,.card:focus-visible .pl{opacity:1}
+.card h4{margin:0;font-size:15px;font-weight:600}
+.card .meta{font-size:13px}
+.addcard .art2{border:2px dashed var(--line);display:grid;place-items:center;color:var(--soft);font-weight:600}
+footer{margin:40px max(4vw,16px) 0}
+.singing .media,.singing .filerow{position:absolute;width:1px;height:1px;margin:0;opacity:0;overflow:hidden;pointer-events:none}
+footer{border-top:1px solid var(--line);margin-top:40px;padding-top:18px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1><i><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M12 3v10.6A4 4 0 1 0 14 17V7h4V3z"/></svg></i>Karaoké <span>tamoul</span></h1>
+  <button class="ghost small" data-go="list">Catalogue</button>
+  <button class="ghost small adm" data-go="edit">Ajouter une chanson</button>
+</header>
+
+<main>
+<section id="v-list" class="band">
+  <div class="hero2">
+    <div class="txt"><small id="count"></small><h2>Karaoké tamoul</h2>
+      <p>Chantez vos chansons tamoules préférées avec les paroles en lettres françaises, affichées paragraphe par paragraphe au rythme de la musique.</p>
+      <button class="cta" id="b-try">Chanter maintenant</button></div>
+    <svg class="art" viewBox="0 0 600 360" aria-hidden="true">
+  <defs><linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd6f0" stop-opacity=".55"/><stop offset="1" stop-color="#ffd6f0" stop-opacity="0"/></linearGradient>
+  <linearGradient id="scr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5fa2"/><stop offset=".5" stop-color="#9b3bd6"/><stop offset="1" stop-color="#2d1b6b"/></linearGradient>
+  <radialGradient id="glow"><stop offset="0" stop-color="#ff7ac0" stop-opacity=".6"/><stop offset="1" stop-color="#ff7ac0" stop-opacity="0"/></radialGradient></defs>
+  <polygon points="150,0 190,0 300,330 40,330" fill="url(#beam)"/><polygon points="430,0 465,0 560,330 330,330" fill="url(#beam)" opacity=".7"/>
+  <ellipse cx="380" cy="190" rx="230" ry="150" fill="url(#glow)"/>
+  <rect x="250" y="70" width="300" height="180" rx="14" fill="#120a20"/><rect x="262" y="82" width="276" height="156" rx="8" fill="url(#scr)"/>
+  <rect x="300" y="120" width="200" height="12" rx="6" fill="#fff"/><rect x="320" y="144" width="160" height="12" rx="6" fill="#fff" opacity=".9"/><rect x="340" y="180" width="120" height="8" rx="4" fill="#fff" opacity=".45"/><rect x="330" y="196" width="140" height="8" rx="4" fill="#fff" opacity=".45"/>
+  <rect x="385" y="250" width="30" height="26" fill="#120a20"/><rect x="340" y="274" width="120" height="8" rx="4" fill="#120a20"/>
+  <g transform="translate(150 120) rotate(-18)"><rect x="-6" y="40" width="12" height="120" rx="6" fill="#2a1a40"/><rect x="-14" y="10" width="28" height="44" rx="10" fill="#3a2556"/><circle cx="0" cy="0" r="28" fill="#d9d2e6"/><circle cx="0" cy="0" r="28" fill="none" stroke="#fff" stroke-width="3" opacity=".6"/><path d="M-18-10h36M-22 2h44M-18 14h36" stroke="#9f95b0" stroke-width="3"/></g>
+  <g fill="#ffc94d"><path d="M80 60v40a12 12 0 1 1-6-10V60h26v10H80z"/><path d="M540 20v34a10 10 0 1 1-5-9V20h22v9h-17z" opacity=".8"/><path d="M215 30v30a9 9 0 1 1-5-8V30h20v8h-15z" opacity=".7"/></g>
+  <g fill="#fff" opacity=".5"><circle cx="40" cy="300" r="3"/><circle cx="60" cy="300" r="3"/><circle cx="50" cy="290" r="3"/><circle cx="50" cy="310" r="3"/><circle cx="580" cy="300" r="3"/><circle cx="570" cy="290" r="3"/><circle cx="570" cy="310" r="3"/><circle cx="560" cy="300" r="3"/></g>
+</svg>
+  </div>
+  <div class="bar2">
+    <div class="pills" role="tablist">
+      <button data-tab="une" aria-current="true">À la une</button><button data-tab="theme">Thèmes</button><button data-tab="actor">Acteurs</button><button data-tab="film">Films</button>
+    </div>
+    <input id="q" class="search" type="search" placeholder="Rechercher une chanson…" aria-label="Rechercher">
+  </div>
+  <div class="tiles" id="tiles"></div>
+  <div id="rows"></div>
+  <footer class="row adm">
+    <span class="meta" style="margin-inline-end:auto">Vos chansons sont gardées dans ce navigateur.</span>
+    <button class="ghost small" id="b-export">Sauvegarder mon catalogue</button>
+    <button class="ghost small" id="b-import">Restaurer un catalogue</button>
+  </footer>
+</section>
+
+<section id="v-edit" class="band" hidden>
+  <h2 id="e-title">Ajouter une chanson</h2>
+  <div class="grid2" style="margin-top:22px">
+    <div class="panel">
+      <label for="e-name" style="margin-top:0">Titre de la chanson</label><input id="e-name" placeholder="ex. Hayyoda">
+      <label for="e-film">Film</label><input id="e-film" placeholder="ex. Jawan" list="dl-film">
+      <label for="e-actor">Acteur ou actrice</label><input id="e-actor" placeholder="ex. Shah Rukh Khan" list="dl-actor">
+      <label for="e-theme">Thème</label><input id="e-theme" placeholder="ex. Amour, Danse, Mariage…" list="dl-theme">
+      <label for="e-yt">Lien YouTube</label><input id="e-yt" placeholder="https://www.youtube.com/watch?v=…">
+      <p class="hint">Collez le lien de la vidéo. Vous pourrez aussi choisir un fichier audio ou vidéo sur votre appareil.</p>
+    </div>
+    <div class="panel">
+      <label for="e-ta" style="margin-top:0">1. Paroles en écriture tamoule</label>
+      <textarea id="e-ta" class="ta" placeholder="Collez ici les paroles en tamoul, une ligne par phrase chantée."></textarea>
+      <div class="row" style="margin-top:10px"><button id="b-conv">Convertir en lettres françaises</button></div>
+    </div>
+  </div>
+  <label for="e-lat">2. Paroles en lettres françaises (vous pouvez corriger)</label>
+  <textarea id="e-lat" placeholder="Le texte converti apparaît ici. Vous pouvez aussi écrire ou coller directement des paroles en lettres latines."></textarea>
+  <p class="hint">Laissez une ligne vide entre deux paragraphes : chaque paragraphe s'affiche en entier à l'écran. Sans ligne vide, l'appli regroupe les lignes par 4.</p>
+  <div class="row" style="margin-top:18px">
+    <button id="b-save">Enregistrer</button>
+    <button class="ghost" data-go="list">Annuler</button>
+    <button class="ghost" id="b-del" hidden>Supprimer cette chanson</button>
+  </div>
+  <datalist id="dl-film"></datalist><datalist id="dl-actor"></datalist><datalist id="dl-theme"></datalist>
+</section>
+
+<section id="v-stage" class="band" hidden>
+  <div class="top">
+    <div><div class="count" id="s-meta"></div><h2 id="s-title" style="margin-top:4px"></h2></div>
+    <div class="row">
+      <div class="seggroup adm"><button class="small" id="b-mode-sing">Chanter</button><button class="small" id="b-mode-sync">Synchroniser</button></div>
+      <button class="ghost small adm" id="b-edit">Modifier</button>
+    </div>
+  </div>
+  <div class="media" id="media"><div class="msg" id="media-msg">Chargement de la vidéo…</div><div id="yt"></div><video id="vid" playsinline controls hidden></video></div>
+  <div class="row filerow adm" style="justify-content:center;margin-bottom:16px">
+    <label class="btn ghost" style="margin:0;color:var(--ink);font-size:15px">Choisir un fichier audio ou vidéo<input type="file" id="file" accept="audio/*,video/*" hidden></label>
+    <span class="meta" id="fname"></span>
+    <button class="ghost small" id="b-unfile" hidden>Utiliser YouTube à la place</button>
+  </div>
+
+  <div id="sing">
+    <div class="stage" id="stage">
+      <div class="p-cur" id="pc"></div>
+      <div class="p-next" id="pn"></div>
+      <div class="bar"><i id="bar"></i></div>
+    </div>
+    <div class="controls">
+      <button class="ghost round" id="b-restart" aria-label="Depuis le début" title="Depuis le début"><svg class="i" viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg></button>
+      <button class="round" id="b-play" aria-label="Lecture"><svg class="i" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+      <button class="ghost round" id="b-full" aria-label="Plein écran" title="Plein écran"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg></button>
+    </div>
+    <p class="hint adm" id="nosync" style="text-align:center" hidden>Cette chanson n'est pas encore synchronisée. Cliquez sur « Synchroniser » pour régler le défilement.</p>
+  </div>
+
+  <div id="syncv" hidden>
+    <div class="sync">
+      <div>
+        <h3>Comment faire</h3>
+        <p class="hint" style="margin-bottom:12px">Lancez la musique, puis appuyez sur le gros bouton (ou sur la barre <b>Espace</b>) au moment où chaque paragraphe commence à être chanté.</p>
+        <button class="tap" id="b-tap">Paragraphe suivant</button>
+        <div class="controls">
+          <button class="ghost small" id="b-undo">↶ Annuler la dernière</button>
+          <button class="ghost small" id="b-reset">Tout recommencer</button>
+        </div>
+        <div class="controls">
+          <span class="meta">Tout décaler :</span>
+          <button class="ghost small" data-shift="-1">−1 s</button>
+          <button class="ghost small" data-shift="-0.25">−¼ s</button>
+          <button class="ghost small" data-shift="0.25">+¼ s</button>
+          <button class="ghost small" data-shift="1">+1 s</button>
+        </div>
+        <div class="controls"><button id="b-done">Terminé, passer en mode Chanter</button></div>
+      </div>
+      <div class="lines" id="lines"></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<div class="dlg" id="dlg"><div>
+  <h3 id="d-title"></h3><p class="hint" id="d-hint"></p>
+  <textarea id="d-text" style="min-height:180px;margin-top:10px"></textarea>
+  <div class="row" style="margin-top:12px"><button id="d-ok"></button><button class="ghost" id="d-cancel">Fermer</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+/* ---------- Conversion tamoul -> lettres françaises ---------- */
+const VOW={'அ':'a','ஆ':'â','இ':'i','ஈ':'î','உ':'ou','ஊ':'oû','எ':'é','ஏ':'ê','ஐ':'aï','ஒ':'o','ஓ':'ô','ஔ':'aou'};
+const SIGN={'ா':'â','ி':'i','ீ':'î','ு':'ou','ூ':'oû','ெ':'é','ே':'ê','ை':'aï','ொ':'o','ோ':'ô','ௌ':'aou','்':''};
+const CONS={'க':'k','ங':'ng','ச':'c','ஞ':'gn','ட':'T','ண':'N','த':'t','ந':'n','ப':'p','ம':'m','ய':'y','ர':'r','ல':'l','வ':'v','ழ':'zh','ள':'L','ற':'R','ன':'n2','ஜ':'dj','ஷ':'ch','ஸ':'s','ஹ':'h','ஶ':'ch'};
+const HARD={k:'k',T:'t',t:'t',p:'p'};
+const PLAIN={ng:'ng',gn:'gn',N:'n',n:'n',n2:'n',m:'m',y:'y',r:'r',l:'l',L:'l',v:'v',zh:'zh',dj:'dj',ch:'ch',s:'s',h:'h'};
+function consSound(u,prev,next){
+  const c=u.c, gem=prev&&prev.c===c&&prev.v==='', init=!prev, half=u.v==='';
+  const after=k=>prev&&prev.v===''&&prev.c===k;
+  if(c==='fk')return 'f';
+  const nas=prev&&prev.v===''&&['m','N','n','n2','ng','gn'].includes(prev.c);
+  if(half&&next&&next.c===c&&HARD[c])return HARD[c];
+  switch(c){
+    case 'k': return gem?'k':after('ng')?'g':init||(prev&&prev.v==='')?'k':'g';
+    case 'c': if(half&&next&&next.c==='c')return 't'; return gem?'ch':after('gn')?'j':'s';
+    case 'T': return gem||init||(prev&&prev.v===''&&!after('N'))?'t':'d';
+    case 't': return gem||init||(prev&&prev.v===''&&!after('n'))?'t':'d';
+    case 'p': return nas?'b':gem||init||(prev&&prev.v==='')?'p':'b';
+    case 'R': if(half&&next&&next.c==='R')return 't'; return after('n2')?'dr':'r';
+    case 'ng': return half&&next&&next.c==='k'?'n':'ng';
+    case 'gn': return half&&next&&next.c==='c'?'n':'gn';
+  }
+  return PLAIN[c]||'';
+}
+function translitLine(line){
+  let out='',units=[];
+  const flush=()=>{units.forEach((u,i)=>{
+      if(u.ind!==undefined){out+=u.ind;return}
+      const prev=i>0&&units[i-1].c?units[i-1]:null;
+      out+=consSound(u,prev,units[i+1])+u.v;});units=[]};
+  const chars=[...line.normalize('NFC')];
+  for(let i=0;i<chars.length;i++){
+    const ch=chars[i];
+    if(VOW[ch]){units.push({ind:VOW[ch]});continue}
+    if(ch==='ஃ'){if(chars[i+1]==='ப'){units.push({c:'fk',v:'a'});i++;const s=chars[i+1];if(s in SIGN){units[units.length-1].v=SIGN[s];i++}}else units.push({ind:'h'});continue}
+    if(CONS[ch]){const u={c:CONS[ch],v:'a'};const s=chars[i+1];if(s in SIGN){u.v=SIGN[s];i++}units.push(u);continue}
+    if(ch in SIGN)continue;
+    flush();out+=ch;
+  }
+  flush();
+  out=out.replace(/\s+/g,' ').trim();
+  return out.charAt(0).toUpperCase()+out.slice(1);
+}
+const translit=t=>t.split(/\r?\n/).map(translitLine).join('\n');
+
+/* ---------- Données ---------- */
+const KEY='karaoke-tamoul-v1';
+const SAMPLE=[{id:'exemple',name:'Exemple de démonstration',film:'Exemple',actor:'—',theme:'Exemple',yt:'',
+  ta:'வணக்கம் நண்பா வா\nபாடலாம் சேர்ந்து\n\nஇசை நம் உயிர்\nஆடலாம் இன்று',lines:[],times:[]}];
+SAMPLE[0].lines=translit(SAMPLE[0].ta).split('\n');SAMPLE[0].times=SAMPLE[0].lines.map(()=>null);
+const ADMIN=!!document.documentElement.dataset.admin;
+if(!ADMIN)document.documentElement.classList.add('pub');
+let songs;
+if(ADMIN){try{songs=JSON.parse(localStorage.getItem(KEY))||SAMPLE}catch(e){songs=SAMPLE}}else songs=[];
+const save=()=>{if(!ADMIN)return;try{localStorage.setItem(KEY,JSON.stringify(songs))}catch(e){}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2200)};
+const fmt=s=>s==null?'—':Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')+'.'+Math.floor((s%1)*10);
+
+function paras(s){
+  const out=[];let b=[];
+  s.lines.forEach((l,i)=>{if(l===''){if(b.length)out.push(b);b=[]}else b.push({l,i})});if(b.length)out.push(b);
+  if(out.length===1&&out[0].length>4){const a=out[0];out.length=0;for(let i=0;i<a.length;i+=4)out.push(a.slice(i,i+4))}
+  return out;
+}
+function fixPT(s){const P=paras(s);if(!Array.isArray(s.pt))s.pt=P.map(b=>s.times?.[b[0].i]??null);s.pt=P.map((_,i)=>s.pt[i]??null);return P}
+songs.forEach(fixPT);
+
+/* ---------- Navigation ---------- */
+let cur=null,editing=null;
+function show(v){
+  ['list','edit','stage'].forEach(x=>$('v-'+x).hidden=x!==v);
+  document.querySelectorAll('[data-go]').forEach(b=>b.setAttribute('aria-current',b.dataset.go===v&&!(v==='edit'&&editing)));
+  if(v!=='stage')stopMedia();
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.go==='edit')openEdit(null);else{renderList();show('list')}}));
+
+/* ---------- Catalogue ---------- */
+const uniq=k=>[...new Set(songs.map(s=>s[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
+const GR=[['#ff7a59','#ff3d7f'],['#ff3d7f','#b3127a'],['#8f4dff','#4a1fb8'],['#ffb938','#ff6a3d'],['#1fc7b6','#2266d8'],['#ff5fa2','#8f4dff'],['#3ad07a','#0f8a7e'],['#5b8cff','#8f4dff']];
+const hash=t=>[...String(t)].reduce((a,c)=>(a*31+c.charCodeAt(0))%9973,7);
+const grad=t=>{const g=GR[hash(t)%GR.length];return `linear-gradient(135deg,${g[0]},${g[1]})`};
+const MIC='<svg viewBox="0 0 120 200" aria-hidden="true"><g fill="#ffffff" opacity=".9"><circle cx="60" cy="42" r="34"/><rect x="40" y="70" width="40" height="56" rx="14"/><rect x="54" y="120" width="12" height="80" rx="6"/></g><path d="M34 34h52M30 48h60" stroke="#00000033" stroke-width="5"/></svg>';
+const PLAYI='<svg class="i" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+const NOTE='<svg viewBox="0 0 24 24"><path d="M12 3v10.6A4 4 0 1 0 14 17V7h4V3z"/></svg>';
+let tab='une',pick=null;
+function card(s,label){const ok=s.pt.some(t=>t!=null);
+  return `<button class="card" data-open="${esc(s.id)}" aria-label="Chanter ${esc(s.name)}"><div class="art2" style="background:${grad(label||s.name)}"><span class="big">${esc(label||s.name)}</span>${MIC}<span class="nm">${esc(s.name)}</span><span class="pl">${PLAYI}</span></div>
+  <h4>${esc(s.name)}</h4><div class="meta">${esc([s.film,s.actor].filter(Boolean).join(' · '))}${ok||!ADMIN?'':' · <span class="warn">à synchroniser</span>'}</div></button>`}
+function row(title,list,label,sub){if(!list.length)return '';const id='r'+hash(title+sub);
+  return `<section class="rowsec"><div class="rowhd"><div style="margin-inline-end:auto"><h3>${esc(title)}</h3>${sub?`<div class="meta">${esc(sub)}</div>`:''}</div><button aria-label="Précédent" data-scroll="${id}" data-d="-1">‹</button><button aria-label="Suivant" data-scroll="${id}" data-d="1">›</button></div>
+  <div class="strip" id="${id}">${list.map(s=>card(s,label===true?null:label?s[label]:null)).join('')}</div></section>`}
+function groups(k){const m=new Map();songs.forEach(s=>{const v=s[k]||'Autres';if(!m.has(v))m.set(v,[]);m.get(v).push(s)});return [...m].sort((a,b)=>a[0]==='Autres'?1:b[0]==='Autres'?-1:a[0].localeCompare(b[0],'fr'))}
+function renderList(){
+  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab));
+  const tk=tab==='une'?'theme':tab;
+  $('tiles').innerHTML=groups(tk).map(([v])=>`<button class="tile" data-pick="${esc(v)}" aria-current="${pick===v}"><i style="background:${grad(v)}">${NOTE}</i>${esc(v)}</button>`).join('')
+    +`<button class="tile adm" data-go2="edit"><i style="background:var(--s2)"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></i>Ajouter</button>`;
+  const q=$('q').value.trim().toLowerCase();let h='';
+  const kname={theme:'Thème',actor:'Acteur',film:'Film'};
+  if(q){const l=songs.filter(s=>[s.name,s.film,s.actor,s.theme].join(' ').toLowerCase().includes(q));h=row('Résultats pour « '+$('q').value.trim()+' »',l,'theme')||'<div class="empty" style="margin:20px max(4vw,16px)">Aucune chanson trouvée.</div>'}
+  else if(pick){h=row(pick,songs.filter(s=>(s[tk]||'Autres')===pick),tk==='theme'?'film':'theme',kname[tk])}
+  else if(tab==='une'){h=row('Ajoutées récemment',[...songs].reverse().slice(0,12),'theme')+groups('theme').map(([v,l])=>row(v,l,'film','Thème')).join('')}
+  else h=groups(tk).map(([v,l])=>row(v,l,tk==='film'?'theme':'film',kname[tk])).join('');
+  h+=`<section class="rowsec"><div class="strip"><button class="card addcard adm" data-go2="edit"><div class="art2">+ Ajouter une chanson</div></button></div></section>`;
+  $('rows').innerHTML=h;
+  $('count').textContent=songs.length+(songs.length>1?' chansons':' chanson')+' au catalogue';
+  ['film','actor','theme'].forEach(k=>$('dl-'+k).innerHTML=uniq(k).map(x=>`<option value="${esc(x)}">`).join(''));
+}
+$('q').addEventListener('input',renderList);
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.tab;pick=null;renderList()}));
+$('v-list').addEventListener('click',e=>{
+  const o=e.target.closest('[data-open]');if(o)return openStage(songs.find(s=>s.id===o.dataset.open));
+  const p=e.target.closest('[data-pick]');if(p){pick=pick===p.dataset.pick?null:p.dataset.pick;renderList();return}
+  if(e.target.closest('[data-go2]'))return openEdit(null);
+  const sc=e.target.closest('[data-scroll]');if(sc){const st=$(sc.dataset.scroll);st.scrollBy({left:+sc.dataset.d*st.clientWidth*.8,behavior:'smooth'})}
+});
+$('b-try').addEventListener('click',()=>{const s=songs.find(s=>s.pt.some(t=>t!=null))||songs[0];s?openStage(s):ADMIN&&openEdit(null)});
+
+/* ---------- Fiche chanson ---------- */
+function openEdit(s){
+  editing=s;$('e-title').textContent=s?'Modifier la chanson':'Ajouter une chanson';
+  $('e-name').value=s?.name||'';$('e-film').value=s?.film||'';$('e-actor').value=s?.actor||'';$('e-theme').value=s?.theme||'';
+  $('e-yt').value=s?.yt||'';$('e-ta').value=s?.ta||'';$('e-lat').value=s?s.lines.join('\n'):'';$('b-del').hidden=!s;
+  renderList();show('edit');
+}
+$('b-conv').addEventListener('click',()=>{const t=$('e-ta').value.trim();if(!t){toast('Collez d’abord les paroles en tamoul');return}$('e-lat').value=translit(t);toast('Paroles converties')});
+$('b-save').addEventListener('click',()=>{
+  const name=$('e-name').value.trim(),lines=$('e-lat').value.replace(/\s+$/,'').split(/\r?\n/).map(l=>l.trim());
+  if(!name){toast('Donnez un titre à la chanson');$('e-name').focus();return}
+  if(!lines.join('')){toast('Ajoutez des paroles');return}
+  const s=editing||{id:'s'+Date.now(),pt:[]};
+  const changed=!editing||editing.lines.join('\n')!==lines.join('\n');
+  Object.assign(s,{name,film:$('e-film').value.trim(),actor:$('e-actor').value.trim(),theme:$('e-theme').value.trim(),yt:$('e-yt').value.trim(),ta:$('e-ta').value,lines});
+  fixPT(s);
+  s.local=true;if(!editing)songs.push(s);save();toast('Chanson enregistrée');openStage(s,!s.pt.some(t=>t!=null));
+});
+$('b-del').addEventListener('click',()=>{dialog('Supprimer « '+editing.name+' » ?','Écrivez OUI pour confirmer.','Supprimer',v=>{if(v.trim().toUpperCase()!=='OUI')return toast('Suppression annulée');idb('readwrite',st=>st.delete(editing.id)).catch(()=>{});songs=songs.filter(s=>s!==editing);save();renderList();show('list')})});
+
+/* ---------- Lecteur (YouTube ou fichier) ---------- */
+let yt=null,ytReady=false,ytApi=null,useFile=false;
+const vid=$('vid');
+const ytId=u=>(u||'').match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/)?.[1];
+function loadYTApi(){if(ytApi)return ytApi;ytApi=new Promise((res,rej)=>{window.onYouTubeIframeAPIReady=res;const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=rej;document.head.append(s);setTimeout(()=>rej('timeout'),8000)});return ytApi}
+function msg(t){$('media-msg').textContent=t;$('media-msg').hidden=!t}
+function stopMedia(){try{yt&&yt.pauseVideo()}catch(e){}if(!vid.paused)vid.pause()}
+$('b-unfile').addEventListener('click',()=>{if(!cur)return;idb('readwrite',st=>st.delete(cur.id)).catch(()=>{}).then(()=>{stopMedia();setupMedia(cur);toast('Lecture depuis YouTube')})});
+/* fichiers audio gardés dans le navigateur, un par chanson */
+const DB=new Promise((res,rej)=>{try{const r=indexedDB.open('karaoke-tamoul-audio',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
+DB.catch(()=>{});
+const idb=(mode,fn)=>DB.then(db=>new Promise((res,rej)=>{const tx=db.transaction('f',mode),q=fn(tx.objectStore('f'));tx.oncomplete=()=>res(q&&q.result);tx.onerror=()=>rej(tx.error)}));
+const getFile=id=>idb('readonly',st=>st.get(id)).catch(()=>null);
+const putFile=(id,f)=>idb('readwrite',st=>st.put(f,id));
+let blobUrl=null;
+function useBlob(f){if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=URL.createObjectURL(f);stopMedia();useFile=true;vid.src=blobUrl;vid.hidden=false;msg('');$('yt').style.display='none'}
+async function setupMedia(s){
+  useFile=false;vid.hidden=true;vid.removeAttribute('src');ytReady=false;$('yt').style.display='';
+  const f=await getFile(s.id);
+  if(cur!==s)return;
+  $('b-unfile').hidden=!(f&&ytId(s.yt));
+  if(f){useBlob(f);$('fname').textContent='Fichier enregistré : '+(f.name||'audio');return}
+  $('fname').textContent='';
+  const id=ytId(s.yt);
+  if(!id){msg('Pas de lien YouTube. Choisissez un fichier audio ou vidéo ci-dessous.');return}
+  msg('Chargement de la vidéo…');
+  loadYTApi().then(()=>{
+    if(yt){yt.cueVideoById(id);msg('');ytReady=true;return}
+    yt=new YT.Player('yt',{videoId:id,playerVars:{playsinline:1,rel:0},events:{onReady:()=>{ytReady=true;msg('')},onError:()=>msg('Cette vidéo ne peut pas être lue ici. Choisissez un fichier audio ou vidéo ci-dessous.')}});
+  }).catch(()=>msg('La lecture YouTube n’est pas possible sur cette page. Choisissez un fichier audio ou vidéo ci-dessous.'));
+}
+$('file').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f||!cur)return;useBlob(f);
+  putFile(cur.id,f).then(()=>{toast('Fichier gardé pour cette chanson');$('fname').textContent='Fichier enregistré : '+f.name},()=>toast('Fichier chargé, mais il n’a pas pu être gardé'))});
+const M={
+  time:()=>useFile?vid.currentTime:(ytReady?yt.getCurrentTime():0),
+  playing:()=>useFile?!vid.paused:(ytReady&&yt.getPlayerState()===1),
+  play:()=>{if(useFile)vid.play().catch(()=>{});else if(ytReady)yt.playVideo()},
+  pause:()=>{if(useFile)vid.pause();else if(ytReady)yt.pauseVideo()},
+  seek:t=>{t=Math.max(0,t);if(useFile)vid.currentTime=t;else if(ytReady)yt.seekTo(t,true)},
+  ready:()=>useFile||ytReady
+};
+
+/* ---------- Scène ---------- */
+let mode='sing',k=0;
+function openStage(s,syncFirst){
+  cur=s;$('s-title').textContent=s.name;$('s-meta').textContent=[s.film,s.actor,s.theme].filter(Boolean).join(' · ');
+  setupMedia(s);setMode(syncFirst||!s.pt.some(t=>t!=null)?'sync':'sing');show('stage');
+}
+function setMode(m){if(!ADMIN)m='sing';mode=m;$('v-stage').classList.toggle('singing',m==='sing');$('sing').hidden=m!=='sing';$('syncv').hidden=m!=='sync';
+  $('b-mode-sing').setAttribute('aria-current',m==='sing');$('b-mode-sync').setAttribute('aria-current',m==='sync');
+  if(m==='sync'){k=cur.pt.findIndex(t=>t==null);if(k<0)k=cur.pt.length;renderLines()}
+  $('nosync').hidden=cur.pt.some(t=>t!=null);
+}
+$('b-mode-sing').addEventListener('click',()=>setMode('sing'));
+$('b-mode-sync').addEventListener('click',()=>setMode('sync'));
+$('b-edit').addEventListener('click',()=>openEdit(cur));
+const ptext=b=>b?b.map(x=>x.l).join('\n'):'';
+function renderLines(){
+  $('lines').innerHTML=paras(cur).map((b,i)=>`<div class="${i===k?'on':''}"><time>${fmt(cur.pt[i])}</time><span>${esc(b[0].l)}${b.length>1?' …':''}</span></div>`).join('');
+  const on=$('lines').querySelector('.on');if(on)on.scrollIntoView({block:'nearest'});
+  $('b-tap').textContent=k<cur.pt.length?'Paragraphe suivant':'Tous les paragraphes sont placés';
+}
+function tap(){
+  if(!M.ready())return toast('Lancez d’abord la musique');
+  if(!M.playing())M.play();
+  if(k>=cur.pt.length)return;
+  cur.pt[k]=Math.round(M.time()*10)/10;k++;save();renderLines();
+}
+$('b-tap').addEventListener('click',tap);
+$('b-undo').addEventListener('click',()=>{if(k===0)return;k--;const t=cur.pt[k];cur.pt[k]=null;save();renderLines();if(t!=null)M.seek(t-3)});
+$('b-reset').addEventListener('click',()=>{cur.pt=cur.pt.map(()=>null);k=0;save();renderLines();M.seek(0);toast('Synchronisation remise à zéro')});
+document.querySelectorAll('[data-shift]').forEach(b=>b.addEventListener('click',()=>{const d=+b.dataset.shift;cur.pt=cur.pt.map(t=>t==null?t:Math.max(0,Math.round((t+d)*100)/100));save();renderLines();toast('Paroles décalées de '+(d>0?'+':'')+d+' s')}));
+$('b-done').addEventListener('click',()=>{setMode('sing');M.seek(0);toast('À vous de chanter !')});
+document.addEventListener('keydown',e=>{
+  if($('v-stage').hidden||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(e.code==='Space'||e.code==='Enter'){if(mode==='sync'){e.preventDefault();tap()}else if(e.code==='Space'){e.preventDefault();toggle()}}
+});
+function toggle(){if(!M.ready())return toast('Choisissez une vidéo ou un fichier');M.playing()?M.pause():M.play()}
+$('b-play').addEventListener('click',toggle);
+$('b-restart').addEventListener('click',()=>{M.seek(0);M.play()});
+$('b-full').addEventListener('click',()=>{const st=$('stage');(document.fullscreenElement?document.exitFullscreen():st.requestFullscreen?.())?.catch?.(()=>toast('Plein écran indisponible ici'))});
+
+let lastPl=null,lastTxt='';
+const ICL='<svg class="i" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',ICP='<svg class="i" viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
+function frame(){
+  requestAnimationFrame(frame);
+  if(!cur||$('v-stage').hidden)return;
+  const pl=M.playing();if(pl!==lastPl){lastPl=pl;$('b-play').innerHTML=pl?ICP:ICL;$('b-play').setAttribute('aria-label',pl?'Pause':'Lecture')}
+  try{const d=useFile?vid.duration:(ytReady?yt.getDuration():0);$('bar').style.width=d?Math.min(100,M.time()/d*100)+'%':'0'}catch(e){}
+  if(mode!=='sing')return;
+  const P=paras(cur),T=cur.pt,t=M.time();let i=-1;
+  for(let j=0;j<P.length;j++)if(T[j]!=null&&T[j]<=t)i=j;
+  const none=!T.some(x=>x!=null);
+  if(i<0&&!none&&t<T.find(x=>x!=null)-6){$('pc').textContent='♪';$('pn').textContent=ptext(P[0]);}
+  else{const c=i<0?0:i;$('pc').textContent=ptext(P[c]);$('pn').textContent=ptext(P[c+1]);}
+  const tx=$('pc').textContent;if(tx!==lastTxt){lastTxt=tx;const e=$('pc');e.classList.remove('anim');void e.offsetWidth;e.classList.add('anim')}
+}
+requestAnimationFrame(frame);
+
+/* ---------- Sauvegarde / restauration ---------- */
+let dlgCb=null;
+function dialog(title,hint,ok,cb,text){$('d-title').textContent=title;$('d-hint').textContent=hint;$('d-ok').textContent=ok;$('d-text').value=text||'';dlgCb=cb;$('dlg').classList.add('open');$('d-text').focus()}
+$('d-cancel').addEventListener('click',()=>$('dlg').classList.remove('open'));
+$('d-ok').addEventListener('click',()=>{const v=$('d-text').value;$('dlg').classList.remove('open');dlgCb&&dlgCb(v)});
+$('b-export').addEventListener('click',()=>{const data=JSON.stringify(songs);
+  dialog('Sauvegarder mon catalogue','Copiez ce texte et gardez-le (dans une note ou un e-mail). Il contient toutes vos chansons et leur synchronisation.','Copier',()=>{navigator.clipboard?.writeText(data).then(()=>toast('Copié !'),()=>toast('Sélectionnez le texte et copiez-le'))},data)});
+$('b-import').addEventListener('click',()=>dialog('Restaurer un catalogue','Collez le texte de sauvegarde. Les chansons seront ajoutées à votre catalogue.','Restaurer',v=>{
+  try{const arr=JSON.parse(v);if(!Array.isArray(arr))throw 0;let n=0;
+    arr.forEach(s=>{if(!s||!s.name||!Array.isArray(s.lines))return;s.id=String(s.id||'s'+Date.now()+n);fixPT(s);
+      const i=songs.findIndex(x=>x.id===s.id);if(i>=0)songs[i]=s;else songs.push(s);n++});
+    save();renderList();toast(n+' chanson(s) restaurée(s)')}catch(e){toast('Ce texte n’est pas une sauvegarde valide')}}));
+
+renderList();show('list');
+/* catalogue partagé : sur le site en ligne, songs.json contient les chansons publiées */
+fetch('songs.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(arr=>{
+  if(!Array.isArray(arr))return;let n=0;
+  arr.forEach(x=>{if(!x||!x.name||!Array.isArray(x.lines))return;x.id=String(x.id);fixPT(x);if(!ADMIN&&!x.pt.some(t=>t!=null))return;const i=songs.findIndex(y=>y.id===x.id);
+    if(i<0){songs.push(x);n++}else if(!songs[i].local){songs[i]=x}});
+  songs=songs.filter(x=>x.id!=='exemple'||!arr.length);
+  if(!$('v-list').hidden)renderList();
+}).catch(()=>{});
+}
+</script>
+</body>
+</html>

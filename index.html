@@ -92,6 +92,7 @@ label{display:block;font-weight:500;font-size:14px;color:var(--soft);margin:16px
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-weight:500;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:10}
 .toast.on{opacity:1}
 [hidden]{display:none!important}
+.pub .adm{display:none!important}
 #v-list{max-width:none;padding:0 0 40px}
 .hero2{position:relative;overflow:hidden;min-height:clamp(320px,44vw,440px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:20px;padding:clamp(28px,4vw,56px) max(4vw,16px) 70px;background:radial-gradient(80% 120% at 80% 20%,#8b2fb0 0%,#4a1a7a 35%,#1c1030 70%,var(--bg) 100%)}
 .hero2::after{content:"";position:absolute;left:0;right:0;bottom:0;height:120px;background:linear-gradient(transparent,var(--bg))}
@@ -146,7 +147,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding-top:18px}
 <header>
   <h1><i><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M12 3v10.6A4 4 0 1 0 14 17V7h4V3z"/></svg></i>Karaoké <span>tamoul</span></h1>
   <button class="ghost small" data-go="list">Catalogue</button>
-  <button class="ghost small" data-go="edit">Ajouter une chanson</button>
+  <button class="ghost small adm" data-go="edit">Ajouter une chanson</button>
 </header>
 
 <main>
@@ -177,7 +178,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding-top:18px}
   </div>
   <div class="tiles" id="tiles"></div>
   <div id="rows"></div>
-  <footer class="row">
+  <footer class="row adm">
     <span class="meta" style="margin-inline-end:auto">Vos chansons sont gardées dans ce navigateur.</span>
     <button class="ghost small" id="b-export">Sauvegarder mon catalogue</button>
     <button class="ghost small" id="b-import">Restaurer un catalogue</button>
@@ -216,12 +217,12 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding-top:18px}
   <div class="top">
     <div><div class="count" id="s-meta"></div><h2 id="s-title" style="margin-top:4px"></h2></div>
     <div class="row">
-      <div class="seggroup"><button class="small" id="b-mode-sing">Chanter</button><button class="small" id="b-mode-sync">Synchroniser</button></div>
-      <button class="ghost small" id="b-edit">Modifier</button>
+      <div class="seggroup adm"><button class="small" id="b-mode-sing">Chanter</button><button class="small" id="b-mode-sync">Synchroniser</button></div>
+      <button class="ghost small adm" id="b-edit">Modifier</button>
     </div>
   </div>
   <div class="media" id="media"><div class="msg" id="media-msg">Chargement de la vidéo…</div><div id="yt"></div><video id="vid" playsinline controls hidden></video></div>
-  <div class="row filerow" style="justify-content:center;margin-bottom:16px">
+  <div class="row filerow adm" style="justify-content:center;margin-bottom:16px">
     <label class="btn ghost" style="margin:0;color:var(--ink);font-size:15px">Choisir un fichier audio ou vidéo<input type="file" id="file" accept="audio/*,video/*" hidden></label>
     <span class="meta" id="fname"></span>
     <button class="ghost small" id="b-unfile" hidden>Utiliser YouTube à la place</button>
@@ -238,7 +239,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding-top:18px}
       <button class="round" id="b-play" aria-label="Lecture"><svg class="i" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
       <button class="ghost round" id="b-full" aria-label="Plein écran" title="Plein écran"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg></button>
     </div>
-    <p class="hint" id="nosync" style="text-align:center" hidden>Cette chanson n'est pas encore synchronisée. Cliquez sur « Synchroniser » pour régler le défilement.</p>
+    <p class="hint adm" id="nosync" style="text-align:center" hidden>Cette chanson n'est pas encore synchronisée. Cliquez sur « Synchroniser » pour régler le défilement.</p>
   </div>
 
   <div id="syncv" hidden>
@@ -325,9 +326,11 @@ const KEY='karaoke-tamoul-v1';
 const SAMPLE=[{id:'exemple',name:'Exemple de démonstration',film:'Exemple',actor:'—',theme:'Exemple',yt:'',
   ta:'வணக்கம் நண்பா வா\nபாடலாம் சேர்ந்து\n\nஇசை நம் உயிர்\nஆடலாம் இன்று',lines:[],times:[]}];
 SAMPLE[0].lines=translit(SAMPLE[0].ta).split('\n');SAMPLE[0].times=SAMPLE[0].lines.map(()=>null);
+const ADMIN=!!document.documentElement.dataset.admin;
+if(!ADMIN)document.documentElement.classList.add('pub');
 let songs;
-try{songs=JSON.parse(localStorage.getItem(KEY))||SAMPLE}catch(e){songs=SAMPLE}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(songs))}catch(e){}};
+if(ADMIN){try{songs=JSON.parse(localStorage.getItem(KEY))||SAMPLE}catch(e){songs=SAMPLE}}else songs=[];
+const save=()=>{if(!ADMIN)return;try{localStorage.setItem(KEY,JSON.stringify(songs))}catch(e){}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
 const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2200)};
@@ -363,7 +366,7 @@ const NOTE='<svg viewBox="0 0 24 24"><path d="M12 3v10.6A4 4 0 1 0 14 17V7h4V3z"
 let tab='une',pick=null;
 function card(s,label){const ok=s.pt.some(t=>t!=null);
   return `<button class="card" data-open="${esc(s.id)}" aria-label="Chanter ${esc(s.name)}"><div class="art2" style="background:${grad(label||s.name)}"><span class="big">${esc(label||s.name)}</span>${MIC}<span class="nm">${esc(s.name)}</span><span class="pl">${PLAYI}</span></div>
-  <h4>${esc(s.name)}</h4><div class="meta">${esc([s.film,s.actor].filter(Boolean).join(' · '))}${ok?'':' · <span class="warn">à synchroniser</span>'}</div></button>`}
+  <h4>${esc(s.name)}</h4><div class="meta">${esc([s.film,s.actor].filter(Boolean).join(' · '))}${ok||!ADMIN?'':' · <span class="warn">à synchroniser</span>'}</div></button>`}
 function row(title,list,label,sub){if(!list.length)return '';const id='r'+hash(title+sub);
   return `<section class="rowsec"><div class="rowhd"><div style="margin-inline-end:auto"><h3>${esc(title)}</h3>${sub?`<div class="meta">${esc(sub)}</div>`:''}</div><button aria-label="Précédent" data-scroll="${id}" data-d="-1">‹</button><button aria-label="Suivant" data-scroll="${id}" data-d="1">›</button></div>
   <div class="strip" id="${id}">${list.map(s=>card(s,label===true?null:label?s[label]:null)).join('')}</div></section>`}
@@ -372,14 +375,14 @@ function renderList(){
   document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab));
   const tk=tab==='une'?'theme':tab;
   $('tiles').innerHTML=groups(tk).map(([v])=>`<button class="tile" data-pick="${esc(v)}" aria-current="${pick===v}"><i style="background:${grad(v)}">${NOTE}</i>${esc(v)}</button>`).join('')
-    +`<button class="tile" data-go2="edit"><i style="background:var(--s2)"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></i>Ajouter</button>`;
+    +`<button class="tile adm" data-go2="edit"><i style="background:var(--s2)"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></i>Ajouter</button>`;
   const q=$('q').value.trim().toLowerCase();let h='';
   const kname={theme:'Thème',actor:'Acteur',film:'Film'};
   if(q){const l=songs.filter(s=>[s.name,s.film,s.actor,s.theme].join(' ').toLowerCase().includes(q));h=row('Résultats pour « '+$('q').value.trim()+' »',l,'theme')||'<div class="empty" style="margin:20px max(4vw,16px)">Aucune chanson trouvée.</div>'}
   else if(pick){h=row(pick,songs.filter(s=>(s[tk]||'Autres')===pick),tk==='theme'?'film':'theme',kname[tk])}
   else if(tab==='une'){h=row('Ajoutées récemment',[...songs].reverse().slice(0,12),'theme')+groups('theme').map(([v,l])=>row(v,l,'film','Thème')).join('')}
   else h=groups(tk).map(([v,l])=>row(v,l,tk==='film'?'theme':'film',kname[tk])).join('');
-  h+=`<section class="rowsec"><div class="strip"><button class="card addcard" data-go2="edit"><div class="art2">+ Ajouter une chanson</div></button></div></section>`;
+  h+=`<section class="rowsec"><div class="strip"><button class="card addcard adm" data-go2="edit"><div class="art2">+ Ajouter une chanson</div></button></div></section>`;
   $('rows').innerHTML=h;
   $('count').textContent=songs.length+(songs.length>1?' chansons':' chanson')+' au catalogue';
   ['film','actor','theme'].forEach(k=>$('dl-'+k).innerHTML=uniq(k).map(x=>`<option value="${esc(x)}">`).join(''));
@@ -392,7 +395,7 @@ $('v-list').addEventListener('click',e=>{
   if(e.target.closest('[data-go2]'))return openEdit(null);
   const sc=e.target.closest('[data-scroll]');if(sc){const st=$(sc.dataset.scroll);st.scrollBy({left:+sc.dataset.d*st.clientWidth*.8,behavior:'smooth'})}
 });
-$('b-try').addEventListener('click',()=>{const s=songs.find(s=>s.pt.some(t=>t!=null))||songs[0];s?openStage(s):openEdit(null)});
+$('b-try').addEventListener('click',()=>{const s=songs.find(s=>s.pt.some(t=>t!=null))||songs[0];s?openStage(s):ADMIN&&openEdit(null)});
 
 /* ---------- Fiche chanson ---------- */
 function openEdit(s){
@@ -462,7 +465,7 @@ function openStage(s,syncFirst){
   cur=s;$('s-title').textContent=s.name;$('s-meta').textContent=[s.film,s.actor,s.theme].filter(Boolean).join(' · ');
   setupMedia(s);setMode(syncFirst||!s.pt.some(t=>t!=null)?'sync':'sing');show('stage');
 }
-function setMode(m){mode=m;$('v-stage').classList.toggle('singing',m==='sing');$('sing').hidden=m!=='sing';$('syncv').hidden=m!=='sync';
+function setMode(m){if(!ADMIN)m='sing';mode=m;$('v-stage').classList.toggle('singing',m==='sing');$('sing').hidden=m!=='sing';$('syncv').hidden=m!=='sync';
   $('b-mode-sing').setAttribute('aria-current',m==='sing');$('b-mode-sync').setAttribute('aria-current',m==='sync');
   if(m==='sync'){k=cur.pt.findIndex(t=>t==null);if(k<0)k=cur.pt.length;renderLines()}
   $('nosync').hidden=cur.pt.some(t=>t!=null);
@@ -530,7 +533,7 @@ renderList();show('list');
 /* catalogue partagé : sur le site en ligne, songs.json contient les chansons publiées */
 fetch('songs.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(arr=>{
   if(!Array.isArray(arr))return;let n=0;
-  arr.forEach(x=>{if(!x||!x.name||!Array.isArray(x.lines))return;x.id=String(x.id);fixPT(x);const i=songs.findIndex(y=>y.id===x.id);
+  arr.forEach(x=>{if(!x||!x.name||!Array.isArray(x.lines))return;x.id=String(x.id);fixPT(x);if(!ADMIN&&!x.pt.some(t=>t!=null))return;const i=songs.findIndex(y=>y.id===x.id);
     if(i<0){songs.push(x);n++}else if(!songs[i].local){songs[i]=x}});
   songs=songs.filter(x=>x.id!=='exemple'||!arr.length);
   if(!$('v-list').hidden)renderList();
